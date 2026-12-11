@@ -35,6 +35,7 @@ import (
 	"github.com/openmanet/openmanetd/internal/mgmt"
 	"github.com/openmanet/openmanetd/internal/network"
 	"github.com/openmanet/openmanetd/internal/openmanet/server/handlers"
+	"github.com/openmanet/openmanetd/internal/sdr"
 	"github.com/openmanet/openmanetd/internal/system"
 	"github.com/openmanet/openmanetd/internal/sysupgrade"
 	"github.com/openmanet/openmanetd/internal/util/logger"
@@ -304,6 +305,10 @@ func NewAPIServer(cfg APIServer) *APIServer {
 		// skips the login gate.
 		api.HandleFunc("/auth/check", auth.HandleCheckDisabled)
 	}
+
+	// RTL-SDR arbiter. One mode owns the dongle. This does not read or
+	// write HaLow (902–928 MHz) radio configuration.
+	api.Handle("/api/sdr/", sdr.NewHandler(sdr.New(sdr.Config{Probe: nil})))
 
 	authMW := auth.NewAPIAuthMiddleware(cfg.SessionStore, cfg.AuthEnabled)
 
