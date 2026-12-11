@@ -413,7 +413,7 @@ export default function SettingsPage() {
 
         {/* OpenMANETd Config */}
         <div className="lat-panel col-span-all">
-          <div className="panel-head"><h3>OpenMANETd Configuration</h3></div>
+          <div className="panel-head"><h3>Daemon configuration</h3></div>
 
           <div className="settings-config-grid">
             <div className="lat-field">

@@ -34,7 +34,7 @@ export const initialState = {
   meshgateMode:   MeshGateMode.UNSPECIFIED,
   mesh: {
     radioName:    '',
-    meshId:       'openmanet',
+    meshId:       'devgrulabs',
     passphrase:   '',
     encryption:   WifiEncryption.SAE,
     bandwidthMhz: 2,

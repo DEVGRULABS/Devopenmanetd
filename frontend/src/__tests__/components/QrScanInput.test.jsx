@@ -96,7 +96,7 @@ describe('QrScanInputPhoto', () => {
     mockJsQR.mockReturnValue({ data: 'WIFI:S:cafe;P:latte;;' });
     renderInput();
     pickPhoto();
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not an OpenMANET mesh code/));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/not a DEVGRULABS mesh code/));
   });
 
   it('does nothing when the picker is cancelled', () => {
@@ -139,6 +139,6 @@ describe('QrScanInputPaste', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Paste code' }));
     fireEvent.change(screen.getByLabelText('Code text'), { target: { value: 'OPENMANET2:AAAA' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use code' }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/newer OpenMANET build/));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/newer DEVGRULABS build/));
   });
 });

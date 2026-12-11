@@ -49,7 +49,7 @@ export default function StepIdentity({ status }) {
           className="lat-input"
           value={state.hostname}
           onChange={(e) => dispatch({ type: SETUP_ACTIONS.SET_HOSTNAME, value: e.target.value })}
-          placeholder="e.g. openmanet-1"
+          placeholder="e.g. devgrulabs-1"
           autoComplete="off"
           spellCheck={false}
           maxLength={63}
@@ -60,7 +60,7 @@ export default function StepIdentity({ status }) {
           </div>
         )}
         <div className="setup-help">
-          Used as the device&apos;s mDNS name (e.g. <code>{state.hostname || 'openmanet-1'}.local</code>).
+          Used as the device&apos;s mDNS name (e.g. <code>{state.hostname || 'devgrulabs-1'}.local</code>).
         </div>
       </div>
 

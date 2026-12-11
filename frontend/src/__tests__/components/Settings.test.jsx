@@ -108,7 +108,7 @@ describe('TestSettingsFetchSuccess', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('my-device')).toBeTruthy();
     });
-    expect(screen.getByText('OpenMANETd Configuration')).toBeTruthy();
+    expect(screen.getByText('Daemon configuration')).toBeTruthy();
     expect(screen.getByText('Enabled')).toBeTruthy();
   });
 });
@@ -130,7 +130,7 @@ describe('TestSettingsPartialFetchFailure', () => {
   it('still renders config when hostname fails', async () => {
     render(<SettingsPage />);
     await waitFor(() => {
-      expect(screen.getByText('OpenMANETd Configuration')).toBeTruthy();
+      expect(screen.getByText('Daemon configuration')).toBeTruthy();
     });
     // Hostname defaults to empty
     expect(screen.getByPlaceholderText('device-hostname').value).toBe('');
@@ -256,7 +256,7 @@ describe('TestSettingsSaveConfig', () => {
   it('calls updateCommsConfig when control source changes', async () => {
     mockFetchSuccess();
     render(<SettingsPage />);
-    await waitFor(() => screen.getByText('OpenMANETd Configuration'));
+    await waitFor(() => screen.getByText('Daemon configuration'));
 
     const trigger = screen.getByRole('button', { name: 'Control Source' });
     fireEvent.click(trigger);
@@ -312,7 +312,7 @@ describe('TestSettingsRawYaml', () => {
 
   it('toggles raw YAML display', async () => {
     const { container } = render(<SettingsPage />);
-    await waitFor(() => screen.getByText('OpenMANETd Configuration'));
+    await waitFor(() => screen.getByText('Daemon configuration'));
 
     expect(container.querySelector('pre')).toBeNull();
 
@@ -346,7 +346,7 @@ describe('TestSettingsControlSource', () => {
 
   it('changes control source dropdown', async () => {
     render(<SettingsPage />);
-    await waitFor(() => screen.getByText('OpenMANETd Configuration'));
+    await waitFor(() => screen.getByText('Daemon configuration'));
 
     const trigger = screen.getByRole('button', { name: 'Control Source' });
     expect(trigger.textContent).toContain('Web UI');

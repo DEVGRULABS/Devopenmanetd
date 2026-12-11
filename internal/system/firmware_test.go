@@ -52,6 +52,19 @@ DISTRIB_DESCRIPTION='OpenMANET 24.10 1.7.0'
 			},
 		},
 		{
+			name: "devgrulabs distro description",
+			input: `DISTRIB_ID='DEVGRULABS'
+DISTRIB_RELEASE='24.10'
+DISTRIB_DESCRIPTION='DEVGRULABS 24.10 1.8.1'
+`,
+			want: FirmwareInfo{
+				Description:  "DEVGRULABS 24.10 1.8.1",
+				Distribution: "DEVGRULABS",
+				Release:      "24.10",
+				OpenMANETVer: "1.8.1",
+			},
+		},
+		{
 			name: "double-quoted value",
 			input: `DISTRIB_DESCRIPTION="OpenWrt 24.01.0"
 `,

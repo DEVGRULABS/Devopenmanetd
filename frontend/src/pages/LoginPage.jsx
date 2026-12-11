@@ -88,7 +88,7 @@ export default function LoginPage() {
         {formatDate(now)}<br/><span className="v">{formatUtc(now)} UTC</span>
       </div>
       <div className="login-corner bl">
-        OPENMANETD<br/><span className="v">{firmware}</span>
+        DEVGRULABS<br/><span className="v">{firmware}</span>
       </div>
       <div className="login-corner br">
         {model}<br/><span className="v">{[kernel, arch].filter(Boolean).join(' · ') || '—'}</span>
@@ -96,7 +96,7 @@ export default function LoginPage() {
 
       <div className="login-card">
         <img src={openmanetMark} alt="" className="login-logo" />
-        <div className="login-mark">OPENMANET</div>
+        <div className="login-mark">DEVGRULABS</div>
         <div className="login-sub">Mesh Operator Terminal</div>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>

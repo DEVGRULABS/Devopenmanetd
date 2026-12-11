@@ -26,8 +26,8 @@ export class MeshJoinError extends Error {
 
 export const MESH_JOIN_ERROR_MESSAGES = {
   'no-qr':               'No QR code found. Retake the photo with the whole code in frame.',
-  'not-mesh-join':       'This QR code is not an OpenMANET mesh code.',
-  'unsupported-version': 'This code is from a newer OpenMANET build. Update this node first.',
+  'not-mesh-join':       'This QR code is not a DEVGRULABS mesh code.',
+  'unsupported-version': 'This code is from a newer DEVGRULABS build. Update this node first.',
   'corrupt':             'Code unreadable. Retake the photo or paste the code text.',
   'no-canvas':           'This browser cannot decode photos here. Paste the code text instead.',
 };

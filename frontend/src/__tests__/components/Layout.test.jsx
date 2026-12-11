@@ -42,7 +42,7 @@ describe('TestLayoutDesktop', () => {
   it('renders sidebar with brand on wide viewport', () => {
     const { container } = renderLayout(1024);
     expect(container.querySelector('.sidebar')).toBeTruthy();
-    expect(screen.getByText(/◇ OpenMANET/)).toBeTruthy();
+    expect(screen.getByText(/◇ DEVGRULABS/)).toBeTruthy();
     expect(screen.getByText('Comms')).toBeTruthy();
     expect(screen.getByText('Settings')).toBeTruthy();
   });
@@ -92,6 +92,7 @@ describe('TestLayoutNavIcons', () => {
       'comms',
       'topology',
       'gps',
+      'sdr',
       'blos',
       'settings',
     ]);
@@ -109,6 +110,7 @@ describe('TestLayoutNavIcons', () => {
       'comms',
       'topology',
       'gps',
+      'sdr',
       'blos',
       'settings',
     ]);
@@ -128,7 +130,7 @@ describe('TestLayoutNavIcons', () => {
   it('gives every overflow sheet row its own icon', () => {
     const { container } = renderLayout(500);
     fireEvent.click(screen.getByText('More').closest('button'));
-    expect(iconsIn(container, '.tab-sheet')).toEqual(['blos', 'settings', 'signout']);
+    expect(iconsIn(container, '.tab-sheet')).toEqual(['sdr', 'blos', 'settings', 'signout']);
   });
 
   it('leaves no icon slot empty in either shell', () => {
@@ -159,12 +161,12 @@ describe('TestLayoutSidebarCollapse', () => {
     fireEvent.click(toggleBtn);
     expect(sidebar.classList.contains('collapsed')).toBe(true);
     // Brand should be hidden when collapsed
-    expect(screen.queryByText(/◇ OpenMANET/)).toBeNull();
+    expect(screen.queryByText(/◇ DEVGRULABS/)).toBeNull();
 
     // Expand
     fireEvent.click(toggleBtn);
     expect(sidebar.classList.contains('collapsed')).toBe(false);
-    expect(screen.getByText(/◇ OpenMANET/)).toBeTruthy();
+    expect(screen.getByText(/◇ DEVGRULABS/)).toBeTruthy();
   });
 });
 
@@ -253,6 +255,7 @@ describe('TestLayoutNavLinks', () => {
     expect(hrefs).toContain('/comms');
     expect(hrefs).toContain('/topology');
     expect(hrefs).toContain('/gps');
+    expect(hrefs).toContain('/sdr');
     expect(hrefs).toContain('/blos');
     expect(hrefs).toContain('/settings');
   });

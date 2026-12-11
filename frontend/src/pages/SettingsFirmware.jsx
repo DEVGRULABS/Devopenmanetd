@@ -140,7 +140,7 @@ function SystemInfoPanel({ info, loading, error, onRefresh }) {
             <KV k="Board" v={info.boardName || '—'} mono />
             <KV k="Target" v={info.target || '—'} mono />
             <KV
-              k="OpenMANET"
+              k="Release"
               v={info.openmanetVersion || 'unknown'}
               variant={info.openmanetVersion ? 'accent' : 'muted'}
             />
@@ -1167,7 +1167,7 @@ function FactoryResetPanel({
           <strong>Reset triggered.</strong> The device is wiping its overlay and
           rebooting now. This connection has dropped. Reconnect at the default
           IP (<code>10.41.254.1</code>) in 60–90 seconds. The hostname, wifi
-          config, and OpenMANET settings have all been erased — you will be
+          config, and node settings have all been erased — you will be
           back at first-boot defaults.
         </div>
       ) : !capable ? (
@@ -1188,7 +1188,7 @@ function FactoryResetPanel({
             <ul>
               <li><b>Wiped:</b> all UCI settings (<code>/etc/config/*</code>),
                 dropbear host keys, the LuCI SSL cert, hostname, every wifi
-                password, every stored credential, all OpenMANET runtime state.</li>
+                password, every stored credential, all node runtime state.</li>
               <li><b>Survives:</b> the firmware image itself (<code>/rom</code>),
                 the kernel, bootloader env, MAC addresses, board calibration data.</li>
               <li><b>You will likely need physical access to recover.</b>{' '}
