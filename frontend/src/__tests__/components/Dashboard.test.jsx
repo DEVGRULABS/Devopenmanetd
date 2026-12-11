@@ -13,12 +13,16 @@ const {
   mockGetBLOSStatus,
   mockListBLOSPeers,
   mockListNetworkInterfaces,
+  mockListRadios,
+  mockGetRadioStatus,
 } = vi.hoisted(() => ({
   mockGetDashboardStatus: vi.fn(),
   mockGetGNSSStatus: vi.fn(),
   mockGetBLOSStatus: vi.fn(),
   mockListBLOSPeers: vi.fn(),
   mockListNetworkInterfaces: vi.fn(),
+  mockListRadios: vi.fn(),
+  mockGetRadioStatus: vi.fn(),
 }));
 
 vi.mock('@connectrpc/connect', () => ({
@@ -30,6 +34,8 @@ vi.mock('@connectrpc/connect', () => ({
     getBLOSStatus: mockGetBLOSStatus,
     listBLOSPeers: mockListBLOSPeers,
     listNetworkInterfaces: mockListNetworkInterfaces,
+    listRadios: mockListRadios,
+    getRadioStatus: mockGetRadioStatus,
   }),
 }));
 vi.mock('../../services/connectClient.js', () => ({ transport: {} }));
@@ -78,6 +84,8 @@ beforeEach(() => {
   mockGetBLOSStatus.mockResolvedValue({ blosEnabled: true });
   mockListBLOSPeers.mockResolvedValue({ peers: [] });
   mockListNetworkInterfaces.mockResolvedValue({ interfaces: [] });
+  mockListRadios.mockResolvedValue({ radios: [] });
+  mockGetRadioStatus.mockResolvedValue({ status: null });
   // The module mock's default is consumed by the first test that sets
   // neighbors; re-arm it so later tests never inherit another test's mesh.
   fetchMeshStatus.mockResolvedValue({
@@ -302,10 +310,10 @@ describe('TestDashboardPanels', () => {
     mockGetDashboardStatus.mockResolvedValue(makeDashboardResponse());
     const { container } = render(<DashboardPage />);
     await waitFor(() => {
-      expect(screen.getByText('CPU')).toBeTruthy();
+      expect(screen.getAllByText('CPU').length).toBeGreaterThan(0);
       expect(screen.getByText('MEM')).toBeTruthy();
       expect(screen.getByText('OVERLAY')).toBeTruthy();
-      expect(screen.getByText('2d 14h 23m')).toBeTruthy();
+      expect(screen.getAllByText('2d 14h 23m').length).toBeGreaterThan(0);
       expect(screen.getByText('MorseMicro HaLowLink 2')).toBeTruthy();
       expect(screen.getByText('5.15.150')).toBeTruthy();
       expect(screen.getByText('OpenWrt 23.05.3 / OpenMANET 1.7.0')).toBeTruthy();
@@ -505,21 +513,21 @@ describe('TestUptimeFormatting', () => {
   it('formats days+hours+minutes', async () => {
     mockGetDashboardStatus.mockResolvedValue(makeDashboardResponse());
     render(<DashboardPage />);
-    await waitFor(() => expect(screen.getByText('2d 14h 23m')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('2d 14h 23m').length).toBeGreaterThan(0));
   });
 
   it('formats hours only', async () => {
     const resources = makeSystemResources({ uptime: { seconds: BigInt(7380), nanos: 0 } });
     mockGetDashboardStatus.mockResolvedValue(makeDashboardResponse({ systemResources: resources }));
     render(<DashboardPage />);
-    await waitFor(() => expect(screen.getByText('2h 3m')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('2h 3m').length).toBeGreaterThan(0));
   });
 
   it('formats minutes only', async () => {
     const resources = makeSystemResources({ uptime: { seconds: BigInt(300), nanos: 0 } });
     mockGetDashboardStatus.mockResolvedValue(makeDashboardResponse({ systemResources: resources }));
     render(<DashboardPage />);
-    await waitFor(() => expect(screen.getByText('5m')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('5m').length).toBeGreaterThan(0));
   });
 });
 

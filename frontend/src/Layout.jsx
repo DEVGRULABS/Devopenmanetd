@@ -3,7 +3,8 @@
 // =============================================================================
 
 import React, { useState, useEffect } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
+import LatLink from './components/LatLink.jsx';
 import { useAuth } from './contexts/useAuth.js';
 import SetupDismissBanner from './components/SetupDismissBanner.jsx';
 import NavIcon from './components/NavIcon.jsx';
@@ -19,6 +20,7 @@ const NAV_GROUPS = [
       { to: '/comms',     label: 'Comms',     short: 'Comms', icon: 'comms' },
       { to: '/topology',  label: 'Topology',  short: 'Topo',  icon: 'topology' },
       { to: '/gps',       label: 'GPS / GNSS', short: 'GPS',  icon: 'gps' },
+      { to: '/sdr',       label: 'SDR',       short: 'SDR',   icon: 'sdr' },
       { to: '/blos',      label: 'BLOS',      short: 'BLOS',  icon: 'blos' },
     ],
   },
@@ -38,6 +40,7 @@ const PRIMARY_TABS = [
   { to: '/gps',      short: 'GPS',   icon: 'gps' },
 ];
 const OVERFLOW_TABS = [
+  { to: '/sdr',      label: 'SDR',      icon: 'sdr' },
   { to: '/blos',     label: 'BLOS',     icon: 'blos' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
@@ -92,7 +95,7 @@ export default function Layout() {
             <div className="tab-sheet-scrim" onClick={() => setSheetOpen(false)} />
             <nav className="tab-sheet" role="menu">
               {OVERFLOW_TABS.map((item) => (
-                <NavLink
+                <LatLink
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) => 'tab-sheet-item' + (isActive ? ' active' : '')}
@@ -100,7 +103,7 @@ export default function Layout() {
                 >
                   <span className="nav-icon"><NavIcon name={item.icon} /></span>
                   <span>{item.label}</span>
-                </NavLink>
+                </LatLink>
               ))}
               <button
                 className="tab-sheet-item danger"
@@ -115,7 +118,7 @@ export default function Layout() {
         )}
         <nav className="bottom-tab-bar">
           {PRIMARY_TABS.map((item) => (
-            <NavLink
+            <LatLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
@@ -123,7 +126,7 @@ export default function Layout() {
             >
               <span className="tab-icon"><NavIcon name={item.icon} /></span>
               <span className="tab-label">{item.short}</span>
-            </NavLink>
+            </LatLink>
           ))}
           <button
             className={'tab-item' + (sheetOpen ? ' active' : '')}
@@ -164,7 +167,7 @@ export default function Layout() {
             <React.Fragment key={group.label}>
               <div className="sidebar-group-label">{group.label}</div>
               {group.items.map((item) => (
-                <NavLink
+                <LatLink
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
@@ -173,7 +176,7 @@ export default function Layout() {
                 >
                   <span className="nav-icon"><NavIcon name={item.icon} /></span>
                   {!collapsed && <span className="nav-label">{item.label}</span>}
-                </NavLink>
+                </LatLink>
               ))}
             </React.Fragment>
           ))}

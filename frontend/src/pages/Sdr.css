@@ -1,0 +1,30 @@
+.sdr-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sdr-range {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sdr-waterfall {
+  width: 100%;
+  height: 240px;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+}
+.sdr-empty {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .sdr-range { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .sdr-range { grid-template-columns: 1fr; }
+  .sdr-waterfall { height: 180px; }
+}

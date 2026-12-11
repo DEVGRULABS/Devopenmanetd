@@ -75,6 +75,13 @@ export const ICONS = Object.assign(Object.create(null), {
     </svg>
   ),
 
+  // A small spectrum: four bars of different height.
+  sdr: (
+    <svg {...SVG_PROPS} data-icon="sdr">
+      <path d="M2 12V9M6 12V6M10 12V4M14 12V8" />
+    </svg>
+  ),
+
   // Crosshair over a fix.
   gps: (
     <svg {...SVG_PROPS} data-icon="gps">

@@ -1,8 +1,9 @@
 /* =============================================================================
  * lattice.css — OpenMANET design tokens + primitive components
  * =============================================================================
- * Tactical C2 aesthetic: near-black surfaces, cyan accent with glow, monospace
- * for data / sans-serif for prose, sharp corners, grid overlay.
+ * Mission-control aesthetic: near-black surfaces, one cool-blue accent,
+ * geometric sans for UI chrome, monospace for telemetry, sharp corners,
+ * hairline panels, grid overlay. Status green/amber/red are status only.
  *
  * This file is the single source of truth for visual tokens. Page and
  * component stylesheets should consume these variables rather than hard-code
@@ -39,31 +40,31 @@
 }
 
 :root {
-  /* Surfaces */
-  --bg: #05080a;
-  --bg-2: #07090c;
-  --surface: #0a0f13;
-  --surface-2: #0d1418;
-  --surface-hi: #111820;
+  /* Surfaces — near-black, no decorative gradient */
+  --bg: #07080a;
+  --bg-2: #0a0c10;
+  --surface: #101318;
+  --surface-2: #161a21;
+  --surface-hi: #1c222c;
 
-  /* Borders */
-  --border: rgba(0, 229, 255, 0.14);
-  --border-hi: rgba(0, 229, 255, 0.38);
+  /* Borders — white hairlines; accent only when a control is live */
+  --border: rgba(255, 255, 255, 0.10);
+  --border-hi: rgba(94, 176, 255, 0.55);
   --border-subtle: rgba(255, 255, 255, 0.06);
 
   /* Text */
-  --text: #d9e6ed;
-  --muted: #5c7682;
-  --dim: #3a4b55;
+  --text: #f4f7fb;
+  --muted: #8d98a8;
+  --dim: #5e6878;
 
-  /* Accent + status */
-  --accent: #00e5ff;
-  --accent-2: #00b8cc;
-  --accent-glow-weak: rgba(0, 229, 255, 0.05);
-  --accent-glow-mid:  rgba(0, 229, 255, 0.08);
-  --ok: #00e676;
-  --warn: #ffb300;
-  --crit: #ff3b4d;
+  /* Accent + status. Accent is live data, never "healthy". */
+  --accent: #5eb0ff;
+  --accent-2: #3d8fe0;
+  --accent-glow-weak: rgba(94, 176, 255, 0.06);
+  --accent-glow-mid:  rgba(94, 176, 255, 0.12);
+  --ok: #3dd68c;
+  --warn: #e6b325;
+  --crit: #ff5d6c;
 
   /* Legacy aliases — retained so components not yet migrated keep working */
   --green: var(--ok);
@@ -88,8 +89,9 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.01em;
   -webkit-user-select: none;
   user-select: none;
   min-height: 100vh;
@@ -104,9 +106,9 @@ html, body {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
   pointer-events: none;
   z-index: 0;
 }
@@ -117,10 +119,10 @@ html, body {
 .lat-panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 14px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   position: relative;
   /* Grid/flex children default to min-width:auto, which lets a nowrap table
      inside a panel force the whole page wider than the viewport. */
@@ -190,6 +192,8 @@ html, body {
 .lat-chip.warn { color: var(--warn); border-color: rgba(255, 179, 0, 0.4); }
 .lat-chip.warn .dot { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
 .lat-chip.crit { color: var(--crit); border-color: rgba(255, 59, 77, 0.4); }
+.lat-chip.accent { color: var(--accent); border-color: var(--border-hi); }
+.lat-chip.accent .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .lat-chip.crit .dot { background: var(--crit); box-shadow: 0 0 6px var(--crit); }
 
 /* ------------------------------------------------------------------ buttons */
@@ -200,15 +204,15 @@ html, body {
   border: 1px solid var(--border-hi);
   padding: 5px 12px;
   font: inherit;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
   min-height: 32px;
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
-.lat-btn:hover { background: rgba(0, 229, 255, 0.06); }
+.lat-btn:hover { background: rgba(94, 176, 255, 0.06); }
 .lat-btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 1px var(--accent);
@@ -294,7 +298,7 @@ html, body {
   background: var(--muted);
   transition: left 0.15s, background 0.15s;
 }
-.lat-toggle.on .track { background: rgba(0, 229, 255, 0.22); border-color: var(--accent); }
+.lat-toggle.on .track { background: rgba(94, 176, 255, 0.22); border-color: var(--accent); }
 .lat-toggle.on .thumb { left: 22px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .lat-toggle.on .label { color: var(--accent); }
 
@@ -592,9 +596,11 @@ button.lat-select:disabled { color: var(--dim); cursor: not-allowed; }
   font-family: var(--font-mono);
   font-size: 36px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--accent);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: color 160ms linear;
 }
 .big-num .unit {
   font-size: 12px;
@@ -659,13 +665,13 @@ input[type="range"].lat-slider {
 input[type="range"].lat-slider:focus { outline: none; }
 input[type="range"].lat-slider::-webkit-slider-runnable-track {
   height: 6px;
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.2);
+  background: rgba(94, 176, 255, 0.08);
+  border: 1px solid rgba(94, 176, 255, 0.2);
 }
 input[type="range"].lat-slider::-moz-range-track {
   height: 6px;
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.2);
+  background: rgba(94, 176, 255, 0.08);
+  border: 1px solid rgba(94, 176, 255, 0.2);
 }
 input[type="range"].lat-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -771,7 +777,7 @@ input[type="range"].lat-slider:disabled {
   color: var(--text);
   white-space: nowrap;
 }
-.lat-table tbody tr:hover { background: rgba(0, 229, 255, 0.04); }
+.lat-table tbody tr:hover { background: rgba(94, 176, 255, 0.04); }
 /* Primitive rule for numeric columns — was duplicated in SettingsNetwork.css
    and SettingsWireless.css, which meant it only applied when those route
    chunks happened to be loaded. th.num pairs with DataTable's headerClass. */
@@ -858,7 +864,7 @@ input[type="range"].lat-slider:disabled {
   border: 2px solid var(--accent);
   color: var(--accent);
   background: transparent;
-  box-shadow: 0 0 24px rgba(0, 229, 255, 0.2), inset 0 0 12px rgba(0, 229, 255, 0.08);
+  box-shadow: 0 0 24px rgba(94, 176, 255, 0.2), inset 0 0 12px rgba(94, 176, 255, 0.08);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.2em;
@@ -874,14 +880,14 @@ input[type="range"].lat-slider:disabled {
   content: "";
   position: absolute;
   inset: -6px;
-  border: 1px solid rgba(0, 229, 255, 0.2);
+  border: 1px solid rgba(94, 176, 255, 0.2);
   border-radius: 50%;
   pointer-events: none;
 }
-.ptt-ring::after { inset: -12px; border-color: rgba(0, 229, 255, 0.08); }
+.ptt-ring::after { inset: -12px; border-color: rgba(94, 176, 255, 0.08); }
 .ptt-ring.tx {
-  background: rgba(0, 229, 255, 0.15);
-  box-shadow: 0 0 40px rgba(0, 229, 255, 0.5);
+  background: rgba(94, 176, 255, 0.15);
+  box-shadow: 0 0 40px rgba(94, 176, 255, 0.5);
 }
 .ptt-ring.blocked {
   border-color: var(--crit);
@@ -924,7 +930,7 @@ input[type="range"].lat-slider:disabled {
 .channel.active {
   border-color: var(--accent);
   color: var(--accent);
-  background: rgba(0, 229, 255, 0.05);
+  background: rgba(94, 176, 255, 0.05);
 }
 .channel.active .name { color: var(--accent); }
 
@@ -1027,7 +1033,7 @@ input[type="range"].lat-slider:disabled {
 /* ------------------------------------------------------------------ accessibility */
 
 @media (prefers-reduced-motion: reduce) {
-  .lat-chip .dot, .ptt-ring, .pbar > span, .spark > span, .sig-bars > span {
+  .lat-chip .dot, .ptt-ring, .pbar > span, .spark > span, .sig-bars > span, .big-num, .lat-route {
     box-shadow: none !important;
     animation: none !important;
     transition: none !important;

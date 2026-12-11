@@ -17,6 +17,7 @@ import SettingsLayout from './pages/SettingsLayout.jsx';
 import GpsStatusPage from './pages/GpsStatus.jsx';
 import BLOSPage from './pages/BLOS.jsx';
 import TopologyPage from './pages/Topology.jsx';
+import SdrPage from './pages/Sdr.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import SetupGate from './components/SetupGate.jsx';
@@ -42,6 +43,7 @@ export default function AppRouter() {
             <Route path="/comms" element={<CommsPage />} />
             <Route path="/topology" element={<TopologyPage />} />
             <Route path="/gps" element={<GpsStatusPage />} />
+            <Route path="/sdr" element={<SdrPage />} />
             <Route path="/blos" element={<BLOSPage />} />
             <Route path="/settings" element={<SettingsLayout />}>
               <Route index element={<SettingsPage />} />

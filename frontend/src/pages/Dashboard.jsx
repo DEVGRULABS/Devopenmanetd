@@ -18,6 +18,12 @@ import { createClient } from "@connectrpc/connect";
 import { transport } from "../services/connectClient.js";
 import { DashboardService } from "../gen/openmanet/dashboard/v1/dashboard_service_pb.js";
 import { NetworkInterfaceState } from "../gen/openmanet/dashboard/v1/dashboard_pb.js";
+import { WifiConfigService } from "../gen/openmanet/wifi_config/v1/wifi_config_service_pb.js";
+import {
+  formatFrequencyMhz,
+  pickHalowRadio,
+  strongestSignalDbm,
+} from './dashboardRadio.js';
 import {
   InterfaceType,
   InterfaceStatus,
@@ -36,8 +42,37 @@ import './Dashboard.css';
 // Key used by the module-scoped sparkline store. Kept as a constant so
 // a rename can't silently split the series between reader and writer.
 const LQ_SERIES_KEY = 'dashboard.linkQualityPct';
+const CPU_SERIES_KEY = 'dashboard.cpuPct';
+const RSSI_SERIES_KEY = 'dashboard.halowRssiPct';
+const TPUT_SERIES_KEY = 'dashboard.throughputMbps';
 
 const dashClient = createClient(DashboardService, transport);
+const wifiClient = createClient(WifiConfigService, transport);
+
+// Dev-server only. Production builds constant-fold this to false, so a
+// `?shot=1` query cannot inject fixture telemetry on a node.
+const SHOT = import.meta.env.DEV
+  && typeof window !== 'undefined'
+  && new URLSearchParams(window.location.search).get('shot') === '1';
+
+const SHOT_STATUS = {
+  deviceInfo: {
+    hostname: 'rpi4-mm8108',
+    model: 'Raspberry Pi 4 Model B',
+    firmware: 'OpenMANET 1.8.1',
+    kernel: '6.6.138',
+    architecture: 'aarch64_cortex-a72',
+  },
+  systemResources: {
+    cpuLoadPercent: 18,
+    cpuTempCelsius: 52.4,
+    memoryUsedBytes: 980 * 1024 * 1024,
+    memoryTotalBytes: 8 * 1024 * 1024 * 1024,
+    overlayUsedBytes: 220 * 1024 * 1024,
+    overlayTotalBytes: 4092 * 1024 * 1024,
+    uptime: { seconds: 3 * 86400 + 4 * 3600 + 12 * 60 },
+  },
+};
 
 const DASH_POLL_MS = 5000;
 // Interface state (UP/DOWN, IPs, link types) changes on the order of
@@ -50,6 +85,12 @@ const MESH_POLL_MS = 10000;
 const CHIP_POLL_MS = 10000;
 const CLOCK_TICK_MS = 1000;
 const LQ_HISTORY_LEN = 60;
+
+if (SHOT) {
+  [8, 11, 14, 12, 16, 15, 18].forEach((sample) => pushSparklineSample(CPU_SERIES_KEY, sample, LQ_HISTORY_LEN));
+  [-78, -74, -70, -66, -62, -64].forEach((dbm) => pushSparklineSample(RSSI_SERIES_KEY, signalToPct(dbm), LQ_HISTORY_LEN));
+  [0.4, 0.8, 1.2, 1.6, 2.1, 1.8].forEach((mbps) => pushSparklineSample(TPUT_SERIES_KEY, mbps, LQ_HISTORY_LEN));
+}
 const NEIGHBOR_STALE_MS = 30_000;
 // A peer is considered "lost" once we have missed ~3 mesh polls; the
 // alert then auto-clears 60s later (total 90s forget window) so a
@@ -381,14 +422,21 @@ const INTERFACE_COLUMNS = [
 // ── Main ───────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(SHOT ? SHOT_STATUS : null);
+  const [loading, setLoading] = useState(!SHOT);
+  const [halow, setHalow] = useState(SHOT ? {
+    radio: { name: 'radio1' },
+    status: { active: true, channel: 12, frequency: 923, bandwidth: '1 MHz' },
+  } : null);
   const [now, setNow] = useState(() => Date.now());
 
   // Link-quality series lives in the module-scoped store so the
   // sparkline survives navigation away and back — per-component refs
   // would reset every mount.
   const lqHistory = useSparklineSamples(LQ_SERIES_KEY);
+  const cpuHistory = useSparklineSamples(CPU_SERIES_KEY);
+  const rssiHistory = useSparklineSamples(RSSI_SERIES_KEY);
+  const tputHistory = useSparklineSamples(TPUT_SERIES_KEY);
 
   const neighborHistoryRef = useRef({});
   // peerHistRef tracks the lastSeenMs for each currently-or-recently
@@ -419,6 +467,7 @@ export default function DashboardPage() {
 
   // ─ Polls ─
   const fetchStatus = useCallback(async () => {
+    if (SHOT) return;
     try {
       const resp = await dashClient.getDashboardStatus({});
       setData(resp);
@@ -430,6 +479,23 @@ export default function DashboardPage() {
   }, []);
 
   useVisibleInterval(fetchStatus, DASH_POLL_MS);
+
+  const fetchHalow = useCallback(async () => {
+    if (SHOT) return;
+    try {
+      const listed = await wifiClient.listRadios({});
+      const radio = pickHalowRadio(listed?.radios);
+      if (!radio) {
+        setHalow(null);
+        return;
+      }
+      const resp = await wifiClient.getRadioStatus({ radioName: radio.name });
+      setHalow({ radio, status: resp?.status ?? null });
+    } catch {
+      setHalow(null);
+    }
+  }, []);
+  useVisibleInterval(fetchHalow, MESH_POLL_MS);
 
   // Drive derived peer history + LQ rolling average off each new mesh snapshot.
   useEffect(() => {
@@ -460,7 +526,19 @@ export default function DashboardPage() {
     if (count > 0) {
       pushSparklineSample(LQ_SERIES_KEY, Math.round(sumPct / count), LQ_HISTORY_LEN);
     }
+    const rssi = strongestSignalDbm(meshData.neighbors);
+    if (rssi != null) {
+      pushSparklineSample(RSSI_SERIES_KEY, signalToPct(rssi), LQ_HISTORY_LEN);
+    }
+    const bps = meshData.neighbors.reduce((sum, n) => sum + (Number(n.throughput) || 0), 0);
+    pushSparklineSample(TPUT_SERIES_KEY, bps / 1_000_000, LQ_HISTORY_LEN);
   }, [meshData]);
+
+  useEffect(() => {
+    const cpu = Number(data?.systemResources?.cpuLoadPercent);
+    if (!Number.isFinite(cpu)) return;
+    pushSparklineSample(CPU_SERIES_KEY, cpu, LQ_HISTORY_LEN);
+  }, [data]);
 
   const tickClock = useCallback(() => setNow(Date.now()), []);
   useVisibleInterval(tickClock, CLOCK_TICK_MS);
@@ -555,6 +633,9 @@ export default function DashboardPage() {
   }, [neighbors]);
 
   const linkQuality = lqHistory.length > 0 ? lqHistory[lqHistory.length - 1] : 0;
+  const rssiDbm = strongestSignalDbm(neighbors);
+  const halowStatus = halow?.status;
+  const halowUp = !!halowStatus?.active;
   const lqClass = linkQuality >= 80 ? 'ok' : linkQuality >= 50 ? '' : 'warn';
 
   const cpuTemp = data?.systemResources?.cpuTempCelsius;
@@ -677,11 +758,39 @@ export default function DashboardPage() {
       <div className="lat-view-header">
         <div>
           <h2>◇ Dashboard</h2>
-          <div className="crumb">Overview · Live telemetry · {(DASH_POLL_MS / 1000).toFixed(0)}s refresh</div>
+          <div className="crumb">Live telemetry · {(DASH_POLL_MS / 1000).toFixed(0)}s refresh</div>
         </div>
       </div>
 
       <div className="lat-body grid-4">
+        <div className="dashboard-telemetry">
+          <div className="lat-panel">
+            <div className="panel-head"><h3>Uptime</h3></div>
+            <div className="big-num">{formatUptime(data?.systemResources?.uptime)}</div>
+            <div className="kv"><span className="k">Node</span><span className="v">{hostname.toUpperCase()}</span></div>
+          </div>
+          <div className="lat-panel">
+            <div className="panel-head"><h3>CPU</h3></div>
+            <div className="big-num">{Number(data?.systemResources?.cpuLoadPercent ?? 0).toFixed(0)}<span className="unit">%</span></div>
+            <Spark samples={cpuHistory} />
+            <div className="kv"><span className="k">Temp</span><span className={`v ${tempClass}`}>{tempLabel}</span></div>
+          </div>
+          <div className="lat-panel">
+            <div className="panel-head"><h3>Memory</h3></div>
+            <div className="big-num">{memPct(data?.systemResources?.memoryUsedBytes, data?.systemResources?.memoryTotalBytes)}<span className="unit">%</span></div>
+            <div className="kv"><span className="k">Used</span><span className="v">{formatBytes(data?.systemResources?.memoryUsedBytes)}</span></div>
+          </div>
+          <div className="lat-panel">
+            <div className="panel-head"><h3>HaLow</h3></div>
+            <div className={`big-num ${halowUp ? '' : 'warn'}`}>{halowStatus?.channel > 0 ? halowStatus.channel : '—'}<span className="unit">ch</span></div>
+            <Spark samples={rssiHistory} warn={!halowUp} />
+            <div className="kv"><span className="k">State</span><span className={`v ${halowUp ? 'ok' : 'warn'}`}>{halow ? (halowUp ? 'UP' : 'DOWN') : '—'}</span></div>
+            <div className="kv"><span className="k">Freq</span><span className="v">{formatFrequencyMhz(halowStatus?.frequency)}</span></div>
+            <div className="kv"><span className="k">Width</span><span className="v">{halowStatus?.bandwidth || '—'}</span></div>
+            <div className="kv"><span className="k">RSSI</span><span className="v accent">{rssiDbm == null ? '—' : `${rssiDbm} dBm`}</span></div>
+          </div>
+        </div>
+
         {/* Row 1: 3 KPIs — PTT Latency lives on Comms, not here. */}
         <div className="dashboard-kpi-row">
           <div className="lat-panel">
@@ -690,6 +799,7 @@ export default function DashboardPage() {
             <div className="kv"><span className="k">Gateway</span><span className="v accent">{gatewayName}</span></div>
             <div className="kv"><span className="k">Hops avg</span><span className="v">{hopsAvg}</span></div>
             <div className="kv"><span className="k">Throughput</span><span className="v">{throughputTotal}</span></div>
+            <Spark samples={tputHistory} />
           </div>
           <div className="lat-panel">
             <div className="panel-head"><h3>Link Quality · 5m</h3></div>
@@ -798,6 +908,20 @@ function memPct(used, total) {
   const t = Number(total ?? 0);
   if (t <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((u / t) * 100)));
+}
+
+function Spark({ samples, warn = false }) {
+  if (!samples || samples.length === 0) {
+    return <div className="spark"><span style={{ height: '2%' }} /></div>;
+  }
+  const peak = Math.max(...samples, 1);
+  return (
+    <div className={`spark${warn ? ' warn' : ''}`}>
+      {samples.map((value, index) => (
+        <span key={index} style={{ height: `${Math.max(2, (value / peak) * 100)}%` }} />
+      ))}
+    </div>
+  );
 }
 
 function PbarRow({ label, pct, detail }) {
