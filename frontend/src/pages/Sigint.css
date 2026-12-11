@@ -1,0 +1,57 @@
+.sigint-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+.sigint-tab {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 4px;
+}
+.sigint-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.sigint-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sigint-ifaces,
+.sigint-field,
+.sigint-check,
+.sigint-actions,
+.sigint-counts {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.sigint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sigint-counts {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.sigint-field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.sigint-field select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  padding: 8px;
+}
+@media (max-width: 640px) {
+  .sigint-tabs { padding-left: 12px; }
+}

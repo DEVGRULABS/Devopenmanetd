@@ -75,6 +75,14 @@ export const ICONS = Object.assign(Object.create(null), {
     </svg>
   ),
 
+  // Crosshair over a short spectrum. SIGINT covers SDR, drones, and survey.
+  sigint: (
+    <svg {...SVG_PROPS} data-icon="sigint">
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 12V10M6 12V7M11 12V5" />
+    </svg>
+  ),
+
   // A small spectrum: four bars of different height.
   sdr: (
     <svg {...SVG_PROPS} data-icon="sdr">
