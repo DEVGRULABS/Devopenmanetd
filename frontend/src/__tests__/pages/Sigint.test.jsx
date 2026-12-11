@@ -11,8 +11,11 @@ vi.mock('../../services/sigintApi.js', () => ({
   fetchIfaces: mockIfaces,
   fetchDrones: mockDrones,
   fetchWardrive: mockSession,
+  fetchCapture: vi.fn(async () => ({ adapter_present: true, monitor: false, drones: false, wardrive: false, channel: 0, ble: '' })),
   startWardrive: vi.fn(),
   stopWardrive: vi.fn(),
+  startDrones: vi.fn(),
+  stopDrones: vi.fn(),
   exportWardrive: vi.fn(),
 }));
 
@@ -21,7 +24,7 @@ import SigintWardrive from '../../pages/SigintWardrive.jsx';
 
 const IFACES = [
   { name: 'mesh0', driver: 'morse', monitor_ok: false, reason: '902–928 MHz is the HaLow mesh radio' },
-  { name: 'wlan1', driver: 'mt76x2u', monitor_ok: true, reason: 'station or monitor interface' },
+  { name: 'wlan1', driver: 'mt76x2u', monitor_ok: true, usb: true, reason: 'station or monitor interface' },
 ];
 
 beforeEach(() => {
@@ -45,7 +48,8 @@ describe('SIGINT views', () => {
   it('lists a remote ID contact and the refused mesh radio', async () => {
     render(<SigintDrones />);
     expect((await screen.findAllByText('DRONE-1')).length).toBeGreaterThan(0);
-    expect(screen.getByText(/HaLow mesh radio/)).toBeTruthy();
+    expect(screen.getAllByText(/HaLow mesh radio/).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Hop channels').value).toBe('6,149');
   });
 
   it('disables monitor mode on the mesh interface', async () => {

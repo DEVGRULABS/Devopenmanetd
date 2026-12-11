@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useVisibleInterval } from '../hooks/useVisibleInterval.js';
-import { fetchDrones, fetchIfaces } from '../services/sigintApi.js';
+import { fetchDrones } from '../services/sigintApi.js';
 import DataTable from '../components/DataTable.jsx';
+import SigintRadio from './SigintRadio.jsx';
 
 const POLL_MS = 2000;
 
@@ -11,14 +12,12 @@ function fmt(n) {
 
 export default function SigintDrones() {
   const [drones, setDrones] = useState([]);
-  const [ifaces, setIfaces] = useState([]);
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     try {
-      const [droneBody, ifaceBody] = await Promise.all([fetchDrones(), fetchIfaces()]);
+      const droneBody = await fetchDrones();
       setDrones(droneBody.drones || []);
-      setIfaces(ifaceBody.ifaces || []);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Remote ID unavailable');
@@ -27,17 +26,14 @@ export default function SigintDrones() {
 
   useVisibleInterval(refresh, POLL_MS, []);
 
-  const usable = ifaces.filter((iface) => iface.monitor_ok);
-  const blocked = ifaces.filter((iface) => !iface.monitor_ok);
-
   return (
     <div className="lat-body grid-2x">
       {error && <div className="lat-alert crit">{error}</div>}
       <div className="lat-panel">
         <div className="panel-head"><h3>Remote ID</h3></div>
         <p className="sigint-note">
-          ASTM F3411 / ASD-STAN OpenDroneID over Wi-Fi beacon or NaN and Bluetooth LE.
-          CoT is off until a TAK endpoint is configured. The HaLow mesh is not used.
+          Live ASTM F3411 / ASD-STAN OpenDroneID from Wi-Fi beacons, NAN action frames, and Bluetooth LE on the onboard controller.
+          CoT stays off until a TAK endpoint is configured.
         </p>
         <DataTable
           ariaLabel="Remote ID drones"
@@ -59,18 +55,7 @@ export default function SigintDrones() {
           rows={drones}
         />
       </div>
-      <div className="lat-panel">
-        <div className="panel-head"><h3>Radios</h3></div>
-        <ul className="sigint-ifaces">
-          {usable.map((iface) => (
-            <li key={iface.name}>{iface.name} · {iface.driver || 'wifi'} · monitor allowed</li>
-          ))}
-          {blocked.map((iface) => (
-            <li key={iface.name}>{iface.name} · refused · {iface.reason}</li>
-          ))}
-          {ifaces.length === 0 && <li>No survey radio reported. BLE uses the onboard controller.</li>}
-        </ul>
-      </div>
+      <SigintRadio mode="drones" />
     </div>
   );
 }

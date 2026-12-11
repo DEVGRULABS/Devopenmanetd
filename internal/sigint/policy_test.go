@@ -26,8 +26,8 @@ func TestClassifyAllowsUSBStation(t *testing.T) {
 	if err := got.AllowMonitor(); err != nil {
 		t.Fatal(err)
 	}
-	if got.Role != RoleStation {
-		t.Fatalf("role %s", got.Role)
+	if got.Role != RoleStation || !got.USB {
+		t.Fatalf("role %s usb %v", got.Role, got.USB)
 	}
 }
 

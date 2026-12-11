@@ -45,7 +45,8 @@
   gap: 6px;
   margin: 12px 0;
 }
-.sigint-field select {
+.sigint-field select,
+.sigint-field input {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border-subtle);

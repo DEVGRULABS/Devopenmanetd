@@ -24,6 +24,7 @@ type Iface struct {
 	Driver         string `json:"driver"`
 	FrequencyMHz   int    `json:"frequency_mhz"`
 	MonitorOK      bool   `json:"monitor_ok"`
+	USB            bool   `json:"usb"`
 	Reason         string `json:"reason"`
 	Recommendation string `json:"recommendation,omitempty"`
 }
@@ -57,6 +58,7 @@ func Classify(name, driver, iwType string, freqMHz int) Iface {
 		iface.Role = RoleStation
 		iface.MonitorOK = true
 		iface.Reason = "station or monitor interface"
+		iface.USB = usbDriver(drv)
 		if strings.Contains(drv, "brcmfmac") {
 			iface.Recommendation = "Onboard Pi Wi-Fi monitor mode is limited. An external USB adapter (MT7612U, MT7921AU, or RTL8812AU) is the reliable choice."
 		}
@@ -72,8 +74,33 @@ func Classify(name, driver, iwType string, freqMHz int) Iface {
 }
 
 func (i Iface) AllowMonitor() error {
-	if i.MonitorOK {
-		return nil
+	if !validIfaceName(i.Name) {
+		return fmt.Errorf("refusing to put %q into monitor mode", i.Name)
 	}
-	return fmt.Errorf("refusing to put %s into monitor mode: %s", i.Name, i.Reason)
+	if !i.MonitorOK {
+		return fmt.Errorf("refusing to put %s into monitor mode: %s", i.Name, i.Reason)
+	}
+	return nil
+}
+
+func usbDriver(driver string) bool {
+	d := strings.ToLower(driver)
+	return strings.Contains(d, "mt76x2u") ||
+		strings.Contains(d, "mt7921u") ||
+		strings.Contains(d, "8812au") ||
+		strings.Contains(d, "rtl8812")
+}
+
+func validIfaceName(name string) bool {
+	if name == "" || len(name) > 15 {
+		return false
+	}
+	for _, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_', r == '-', r == '.':
+		default:
+			return false
+		}
+	}
+	return true
 }

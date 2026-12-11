@@ -11,16 +11,17 @@ import (
 )
 
 type Observation struct {
-	Kind      string    `json:"kind"`
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Channel   int       `json:"channel,omitempty"`
-	RSSI      int       `json:"rssi"`
-	Lat       float64   `json:"lat,omitempty"`
-	Lon       float64   `json:"lon,omitempty"`
-	AltM      float64   `json:"alt_m,omitempty"`
-	FirstSeen time.Time `json:"first_seen"`
-	LastSeen  time.Time `json:"last_seen"`
+	Kind       string    `json:"kind"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	Channel    int       `json:"channel,omitempty"`
+	RSSI       int       `json:"rssi"`
+	Encryption string    `json:"encryption,omitempty"`
+	Lat        float64   `json:"lat,omitempty"`
+	Lon        float64   `json:"lon,omitempty"`
+	AltM       float64   `json:"alt_m,omitempty"`
+	FirstSeen  time.Time `json:"first_seen"`
+	LastSeen   time.Time `json:"last_seen"`
 }
 
 type Session struct {
@@ -79,26 +80,41 @@ func (s *Store) StartWardrive(iface Iface, ble bool) (*Session, error) {
 }
 
 func (s *Store) Note(kind, id, name string, channel, rssi int, lat, lon, alt float64) {
+	s.NoteObs(Observation{
+		Kind: kind, ID: id, Name: name, Channel: channel, RSSI: rssi,
+		Lat: lat, Lon: lon, AltM: alt,
+	})
+}
+
+func (s *Store) NoteObs(o Observation) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.current == nil || !s.current.Running {
+	if s.current == nil || !s.current.Running || o.ID == "" {
 		return
 	}
 	now := s.now().UTC()
 	for i := range s.current.Obs {
-		if s.current.Obs[i].Kind == kind && s.current.Obs[i].ID == id {
+		if s.current.Obs[i].Kind == o.Kind && s.current.Obs[i].ID == o.ID {
 			s.current.Obs[i].LastSeen = now
-			s.current.Obs[i].RSSI = rssi
-			s.current.Obs[i].Lat = lat
-			s.current.Obs[i].Lon = lon
-			s.current.Obs[i].AltM = alt
+			s.current.Obs[i].RSSI = o.RSSI
+			s.current.Obs[i].Lat = o.Lat
+			s.current.Obs[i].Lon = o.Lon
+			s.current.Obs[i].AltM = o.AltM
+			if o.Channel != 0 {
+				s.current.Obs[i].Channel = o.Channel
+			}
+			if o.Name != "" {
+				s.current.Obs[i].Name = o.Name
+			}
+			if o.Encryption != "" {
+				s.current.Obs[i].Encryption = o.Encryption
+			}
 			return
 		}
 	}
-	s.current.Obs = append(s.current.Obs, Observation{
-		Kind: kind, ID: id, Name: name, Channel: channel, RSSI: rssi,
-		Lat: lat, Lon: lon, AltM: alt, FirstSeen: now, LastSeen: now,
-	})
+	o.FirstSeen = now
+	o.LastSeen = now
+	s.current.Obs = append(s.current.Obs, o)
 }
 
 func (s *Store) StopWardrive() (*Session, error) {
@@ -170,8 +186,8 @@ func WiGLECSV(sess *Session) string {
 	}
 	for _, o := range sess.Obs {
 		fmt.Fprintf(&b, "%s,%s,%s,%s,%d,%d,%.6f,%.6f,%.1f,,%s\n",
-			csv(o.ID), csv(o.Name), "", o.FirstSeen.UTC().Format(time.RFC3339),
-			o.Channel, o.RSSI, o.Lat, o.Lon, o.AltM, o.Kind)
+			csv(o.ID), csv(o.Name), csv(o.Encryption), o.FirstSeen.UTC().Format(time.RFC3339),
+			o.Channel, o.RSSI, o.Lat, o.Lon, o.AltM, wigleType(o.Kind))
 	}
 	return b.String()
 }
@@ -197,6 +213,13 @@ func cloneSession(in *Session) *Session {
 	out := *in
 	out.Obs = append([]Observation(nil), in.Obs...)
 	return &out
+}
+
+func wigleType(kind string) string {
+	if kind == "ble" {
+		return "BT"
+	}
+	return "WIFI"
 }
 
 func csv(s string) string {

@@ -313,6 +313,7 @@ func NewAPIServer(cfg APIServer) *APIServer {
 	// SIGINT survey. Monitor mode is refused for HaLow, mesh, and AP radios.
 	sig := sigint.NewHandler(sigint.NewStore("/var/lib/sigint"), sigint.ListLocal)
 	sig.Survey = sigint.SurveyLocal
+	sig.Cap = sigint.NewLiveCapture(sig)
 	sig.Fix = func() (float64, float64, float64) {
 		if cfg.GPS == nil {
 			return 0, 0, 0
