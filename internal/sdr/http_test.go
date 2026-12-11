@@ -46,8 +46,10 @@ func TestHTTPStartStop(t *testing.T) {
 func TestHTTPRejectsBadJSON(t *testing.T) {
 	t.Parallel()
 	h := NewHandler(New(Config{
-		Probe:   func(context.Context) (bool, string) { return true, "rtl" },
-		Command: func(context.Context, ...string) (io.ReadCloser, func() error, error) { return nil, nil, nil },
+		Probe: func(context.Context) (bool, string) { return true, "rtl" },
+		Command: func(context.Context, ...string) (io.ReadCloser, io.ReadCloser, func() error, error) {
+			return nil, nil, nil, nil
+		},
 	}))
 	req := httptest.NewRequest(http.MethodPost, "/api/sdr/start", strings.NewReader(`{`))
 	rec := httptest.NewRecorder()

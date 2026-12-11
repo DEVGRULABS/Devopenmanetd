@@ -140,7 +140,13 @@ export default function SdrPage() {
             <a className="lat-btn" href={adsbHref}>dump1090 :8090</a>
           )}
           {mode === 'ais' && (
-            <div className="kv"><span className="k">Decoder</span><span className="v">rtl_ais</span></div>
+            <>
+              <div className="kv"><span className="k">Feed</span><span className="v">{status?.ais_feed || 'udp://127.0.0.1:10110'}</span></div>
+              <div className="lat-alert">aiscot reads this UDP port when that package is installed and enabled. Neither rtl_ais nor aiscot starts at boot.</div>
+              {(status?.ais_sentences ?? []).map((line, index) => (
+                <div key={`${index}-${line}`} className="sdr-nmea">{line}</div>
+              ))}
+            </>
           )}
         </div>
         <div className="lat-panel">

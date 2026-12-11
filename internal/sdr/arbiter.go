@@ -25,6 +25,11 @@ const (
 	ModeADSB     Mode = "adsb"
 	ModeAIS      Mode = "ais"
 
+	// AISNMEAHost is where rtl_ais sends AIVDM sentences. aiscot listens
+	// here when that service is enabled. The service is not started at boot.
+	AISNMEAHost = "127.0.0.1"
+	AISNMEAPort = "10110"
+
 	// Defaults sit in VHF airband and marine, clear of the HaLow allocation.
 	defaultStartHz int64 = 108_000_000
 	defaultEndHz   int64 = 174_000_000
@@ -58,12 +63,16 @@ type Status struct {
 	StartedAt      *time.Time `json:"started_at,omitempty"`
 	Spectrum       []Bin      `json:"spectrum,omitempty"`
 	ADSBPort       int        `json:"adsb_port,omitempty"`
+	AISFeed        string     `json:"ais_feed,omitempty"`
+	AISSentences   []string   `json:"ais_sentences,omitempty"`
 	HaLowUntouched bool       `json:"halow_untouched"`
 }
 
 // Command starts a process and returns its stdout. The context cancels the
 // process. Tests inject this so the arbiter never touches a real dongle.
-type Command func(ctx context.Context, args ...string) (io.ReadCloser, func() error, error)
+// Command starts a process. stdout carries rtl_power CSV. stderr carries
+// rtl_ais NMEA when -n is set. Either reader may be nil.
+type Command func(ctx context.Context, args ...string) (stdout, stderr io.ReadCloser, wait func() error, err error)
 
 type Config struct {
 	Probe   func(ctx context.Context) (bool, string)
@@ -88,6 +97,7 @@ type Arbiter struct {
 	gen       uint64
 	sweepMark string
 	sweepBins []Bin
+	ais       []string
 }
 
 func New(cfg Config) *Arbiter {
@@ -137,6 +147,12 @@ func (a *Arbiter) snapshotLocked() Status {
 	if a.mode == ModeADSB {
 		st.ADSBPort = ADSBHTTPPort
 	}
+	if a.mode == ModeAIS {
+		st.AISFeed = "udp://" + AISNMEAHost + ":" + AISNMEAPort
+		if len(a.ais) > 0 {
+			st.AISSentences = append([]string(nil), a.ais...)
+		}
+	}
 	return st
 }
 
@@ -150,6 +166,7 @@ func (a *Arbiter) Stop() {
 	a.spectrum = nil
 	a.sweepBins = nil
 	a.sweepMark = ""
+	a.ais = nil
 	a.mu.Unlock()
 	if cancel != nil {
 		cancel()
@@ -193,7 +210,7 @@ func (a *Arbiter) Start(ctx context.Context, mode Mode, spec SpectrumRequest) er
 	}
 
 	jobCtx, cancel := context.WithCancel(context.Background())
-	stdout, wait, err := a.command(jobCtx, commandLine(mode, spec)...)
+	stdout, stderr, wait, err := a.command(jobCtx, commandLine(mode, spec)...)
 	if err != nil {
 		cancel()
 		return err
@@ -211,12 +228,18 @@ func (a *Arbiter) Start(ctx context.Context, mode Mode, spec SpectrumRequest) er
 	a.device = name
 	a.message = string(mode)
 	a.spectrum = nil
+	a.ais = nil
 	a.mu.Unlock()
 
 	if mode == ModeSpectrum && stdout != nil {
 		go a.readPower(jobCtx, stdout)
 	} else if stdout != nil {
 		go func() { _, _ = io.Copy(io.Discard, stdout) }()
+	}
+	if mode == ModeAIS && stderr != nil {
+		go a.readAIS(jobCtx, stderr)
+	} else if stderr != nil {
+		go func() { _, _ = io.Copy(io.Discard, stderr) }()
 	}
 	go func() {
 		err := wait()
@@ -302,7 +325,9 @@ func commandLine(mode Mode, spec SpectrumRequest) []string {
 	case ModeADSB:
 		return []string{"dump1090", "--net", "--net-http-port", strconv.Itoa(ADSBHTTPPort), "--quiet"}
 	case ModeAIS:
-		return []string{"rtl_ais", "-n"}
+		// -n copies NMEA to stderr for the UI. -h/-P is the UDP feed aiscot
+		// already listens on (LISTEN_HOST/LISTEN_PORT in aiscot.ini).
+		return []string{"rtl_ais", "-n", "-h", AISNMEAHost, "-P", AISNMEAPort}
 	default:
 		return []string{"true"}
 	}
@@ -356,19 +381,43 @@ func defaultProbe(ctx context.Context) (bool, string) {
 	return err == nil, ""
 }
 
-func defaultCommand(ctx context.Context, args ...string) (io.ReadCloser, func() error, error) {
+func (a *Arbiter) readAIS(ctx context.Context, stderr io.ReadCloser) {
+	defer stderr.Close()
+	sc := bufio.NewScanner(stderr)
+	for sc.Scan() {
+		if ctx.Err() != nil {
+			return
+		}
+		line := strings.TrimSpace(sc.Text())
+		if !strings.HasPrefix(line, "!AIVD") {
+			continue
+		}
+		a.mu.Lock()
+		a.ais = append(a.ais, line)
+		if len(a.ais) > 20 {
+			a.ais = a.ais[len(a.ais)-20:]
+		}
+		a.mu.Unlock()
+	}
+}
+
+func defaultCommand(ctx context.Context, args ...string) (io.ReadCloser, io.ReadCloser, func() error, error) {
 	if len(args) == 0 {
-		return nil, nil, errors.New("empty command")
+		return nil, nil, nil, errors.New("empty command")
 	}
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
+	}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return nil, nil, nil, err
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return stdout, cmd.Wait, nil
+	return stdout, stderr, cmd.Wait, nil
 }
 
 func firstLine(s string) string {
