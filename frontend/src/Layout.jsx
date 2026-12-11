@@ -149,7 +149,7 @@ export default function Layout() {
         <div className="sidebar-header">
           {!collapsed && (
             <div className="sidebar-brand">
-              <div className="brand-title">◇ OpenMANET</div>
+              <div className="brand-title">◇ DEVGRULABS</div>
               <div className="brand-sub">Mesh Terminal</div>
             </div>
           )}

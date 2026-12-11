@@ -159,7 +159,7 @@ function SetupWizardShell() {
     <div className="setup-wizard">
       <div className="lat-view-header">
         <div>
-          <h2>OpenMANET Setup Wizard</h2>
+          <h2>DEVGRULABS Setup Wizard</h2>
           <div className="crumb">Step {currentIndex + 1} of {steps.length}: {step.label}</div>
         </div>
         <div className="lat-view-toolbar">

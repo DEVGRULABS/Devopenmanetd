@@ -59,7 +59,7 @@ const SHOT_STATUS = {
   deviceInfo: {
     hostname: 'rpi4-mm8108',
     model: 'Raspberry Pi 4 Model B',
-    firmware: 'OpenMANET 1.8.1',
+    firmware: 'DEVGRULABS 1.8.1',
     kernel: '6.6.138',
     architecture: 'aarch64_cortex-a72',
   },

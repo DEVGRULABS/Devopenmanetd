@@ -20,7 +20,7 @@ export default function StepPassword() {
       <h3>Admin Password</h3>
       <p className="setup-help">
         After setup completes, this password protects access to the
-        OpenMANET web UI. Choose something you&apos;ll remember — there&apos;s no
+        DEVGRULABS web UI. Choose something you&apos;ll remember — there&apos;s no
         recovery flow, only a factory reset.
       </p>
 

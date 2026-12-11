@@ -42,7 +42,7 @@ describe('TestLayoutDesktop', () => {
   it('renders sidebar with brand on wide viewport', () => {
     const { container } = renderLayout(1024);
     expect(container.querySelector('.sidebar')).toBeTruthy();
-    expect(screen.getByText(/◇ OpenMANET/)).toBeTruthy();
+    expect(screen.getByText(/◇ DEVGRULABS/)).toBeTruthy();
     expect(screen.getByText('Comms')).toBeTruthy();
     expect(screen.getByText('Settings')).toBeTruthy();
   });
@@ -161,12 +161,12 @@ describe('TestLayoutSidebarCollapse', () => {
     fireEvent.click(toggleBtn);
     expect(sidebar.classList.contains('collapsed')).toBe(true);
     // Brand should be hidden when collapsed
-    expect(screen.queryByText(/◇ OpenMANET/)).toBeNull();
+    expect(screen.queryByText(/◇ DEVGRULABS/)).toBeNull();
 
     // Expand
     fireEvent.click(toggleBtn);
     expect(sidebar.classList.contains('collapsed')).toBe(false);
-    expect(screen.getByText(/◇ OpenMANET/)).toBeTruthy();
+    expect(screen.getByText(/◇ DEVGRULABS/)).toBeTruthy();
   });
 });
 

@@ -19,7 +19,7 @@ export default function StepNoHalowRadio() {
           This device does not appear to have an 802.11ah (HaLow) radio.
         </div>
         <p style={{ marginTop: 12 }}>
-          The OpenMANET setup wizard configures HaLow mesh networking and
+          The DEVGRULABS setup wizard configures HaLow mesh networking and
           cannot proceed on this hardware. If you believe this is a
           mistake, contact your system integrator.
         </p>
