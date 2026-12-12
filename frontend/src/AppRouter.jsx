@@ -8,7 +8,7 @@
 // See components/SetupGate.jsx for the gate logic.
 
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './Layout.jsx';
 import DashboardPage from './pages/Dashboard.jsx';
 import CommsPage from './pages/Comms.jsx';
@@ -18,6 +18,10 @@ import GpsStatusPage from './pages/GpsStatus.jsx';
 import BLOSPage from './pages/BLOS.jsx';
 import TopologyPage from './pages/Topology.jsx';
 import SdrPage from './pages/Sdr.jsx';
+import SigintPage from './pages/Sigint.jsx';
+import SigintDrones from './pages/SigintDrones.jsx';
+import SigintWardrive from './pages/SigintWardrive.jsx';
+import SigintCameras from './pages/SigintCameras.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import SetupGate from './components/SetupGate.jsx';
@@ -43,7 +47,14 @@ export default function AppRouter() {
             <Route path="/comms" element={<CommsPage />} />
             <Route path="/topology" element={<TopologyPage />} />
             <Route path="/gps" element={<GpsStatusPage />} />
-            <Route path="/sdr" element={<SdrPage />} />
+            <Route path="/sdr" element={<Navigate to="/sigint/sdr" replace />} />
+            <Route path="/sigint" element={<SigintPage />}>
+              <Route index element={<Navigate to="sdr" replace />} />
+              <Route path="sdr" element={<SdrPage embedded />} />
+              <Route path="drones" element={<SigintDrones />} />
+              <Route path="wardrive" element={<SigintWardrive />} />
+              <Route path="cameras" element={<SigintCameras />} />
+            </Route>
             <Route path="/blos" element={<BLOSPage />} />
             <Route path="/settings" element={<SettingsLayout />}>
               <Route index element={<SettingsPage />} />

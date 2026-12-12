@@ -20,7 +20,7 @@ const NAV_GROUPS = [
       { to: '/comms',     label: 'Comms',     short: 'Comms', icon: 'comms' },
       { to: '/topology',  label: 'Topology',  short: 'Topo',  icon: 'topology' },
       { to: '/gps',       label: 'GPS / GNSS', short: 'GPS',  icon: 'gps' },
-      { to: '/sdr',       label: 'SDR',       short: 'SDR',   icon: 'sdr' },
+      { to: '/sigint',    label: 'SIGINT',    short: 'SIGINT', icon: 'sigint' },
       { to: '/blos',      label: 'BLOS',      short: 'BLOS',  icon: 'blos' },
     ],
   },
@@ -40,7 +40,7 @@ const PRIMARY_TABS = [
   { to: '/gps',      short: 'GPS',   icon: 'gps' },
 ];
 const OVERFLOW_TABS = [
-  { to: '/sdr',      label: 'SDR',      icon: 'sdr' },
+  { to: '/sigint',   label: 'SIGINT',   icon: 'sigint' },
   { to: '/blos',     label: 'BLOS',     icon: 'blos' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];

@@ -22,6 +22,8 @@ import {
 } from '../utils/gnss.js';
 import LatSelect from '../components/LatSelect.jsx';
 import DataTable from '../components/DataTable.jsx';
+import RemoteIdList from './RemoteIdList.jsx';
+import CameraList from './CameraList.jsx';
 import './GpsStatus.css';
 
 const gnssClient = createClient(GNSSService, transport);
@@ -840,6 +842,8 @@ export default function GpsStatusPage() {
         <PositionPanel position={position} mgrs={mgrs} />
         <SatelliteSnrPanel satelliteStatus={satelliteStatus} />
         <FixQualityPanel position={position} />
+        <RemoteIdList />
+        <CameraList />
         <OutputProtocolsPanel
           config={config}
           onConfigChange={setConfig}

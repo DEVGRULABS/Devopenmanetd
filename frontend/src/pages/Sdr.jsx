@@ -25,7 +25,7 @@ const SHOT_STATUS = {
   spectrum: [],
 };
 
-export default function SdrPage() {
+export default function SdrPage({ embedded = false }) {
   const [status, setStatus] = useState(SHOT ? SHOT_STATUS : null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -86,23 +86,27 @@ export default function SdrPage() {
 
   return (
     <>
-      <div className="lat-topbar">
-        <div className="node-id">SDR</div>
-        <div className="chips">
-          <span className={`lat-chip ${status?.device_present ? 'ok' : 'warn'}`}>
-            <span className="dot" /> {deviceLabel}
-          </span>
-          <span className={`lat-chip ${mode === 'idle' ? '' : 'accent'}`}>
-            <span className="dot" /> {mode.toUpperCase()}
-          </span>
-        </div>
-      </div>
-      <div className="lat-view-header">
-        <div>
-          <h2>SDR</h2>
-          <div className="crumb">One dongle · one owner</div>
-        </div>
-      </div>
+      {!embedded && (
+        <>
+          <div className="lat-topbar">
+            <div className="node-id">SDR</div>
+            <div className="chips">
+              <span className={`lat-chip ${status?.device_present ? 'ok' : 'warn'}`}>
+                <span className="dot" /> {deviceLabel}
+              </span>
+              <span className={`lat-chip ${mode === 'idle' ? '' : 'accent'}`}>
+                <span className="dot" /> {mode.toUpperCase()}
+              </span>
+            </div>
+          </div>
+          <div className="lat-view-header">
+            <div>
+              <h2>SDR</h2>
+              <div className="crumb">One dongle · one owner</div>
+            </div>
+          </div>
+        </>
+      )}
       <div className="lat-body grid-2x">
         <div className="lat-panel">
           <div className="panel-head"><h3>Mode</h3></div>

@@ -92,7 +92,7 @@ describe('TestLayoutNavIcons', () => {
       'comms',
       'topology',
       'gps',
-      'sdr',
+      'sigint',
       'blos',
       'settings',
     ]);
@@ -110,7 +110,7 @@ describe('TestLayoutNavIcons', () => {
       'comms',
       'topology',
       'gps',
-      'sdr',
+      'sigint',
       'blos',
       'settings',
     ]);
@@ -130,7 +130,7 @@ describe('TestLayoutNavIcons', () => {
   it('gives every overflow sheet row its own icon', () => {
     const { container } = renderLayout(500);
     fireEvent.click(screen.getByText('More').closest('button'));
-    expect(iconsIn(container, '.tab-sheet')).toEqual(['sdr', 'blos', 'settings', 'signout']);
+    expect(iconsIn(container, '.tab-sheet')).toEqual(['sigint', 'blos', 'settings', 'signout']);
   });
 
   it('leaves no icon slot empty in either shell', () => {
@@ -255,7 +255,7 @@ describe('TestLayoutNavLinks', () => {
     expect(hrefs).toContain('/comms');
     expect(hrefs).toContain('/topology');
     expect(hrefs).toContain('/gps');
-    expect(hrefs).toContain('/sdr');
+    expect(hrefs).toContain('/sigint');
     expect(hrefs).toContain('/blos');
     expect(hrefs).toContain('/settings');
   });

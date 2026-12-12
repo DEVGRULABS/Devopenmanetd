@@ -36,6 +36,7 @@ import (
 	"github.com/openmanet/openmanetd/internal/network"
 	"github.com/openmanet/openmanetd/internal/openmanet/server/handlers"
 	"github.com/openmanet/openmanetd/internal/sdr"
+	"github.com/openmanet/openmanetd/internal/sigint"
 	"github.com/openmanet/openmanetd/internal/system"
 	"github.com/openmanet/openmanetd/internal/sysupgrade"
 	"github.com/openmanet/openmanetd/internal/util/logger"
@@ -309,6 +310,17 @@ func NewAPIServer(cfg APIServer) *APIServer {
 	// RTL-SDR arbiter. One mode owns the dongle. This does not read or
 	// write HaLow (902–928 MHz) radio configuration.
 	api.Handle("/api/sdr/", sdr.NewHandler(sdr.New(sdr.Config{Probe: nil})))
+	// SIGINT survey. Monitor mode is refused for HaLow, mesh, and AP radios.
+	sig := sigint.NewHandler(sigint.NewStore("/var/lib/sigint"), sigint.ListLocal)
+	sig.Survey = sigint.SurveyLocal
+	sig.Cap = sigint.NewLiveCapture(sig)
+	sig.Fix = func() (float64, float64, float64) {
+		if cfg.GPS == nil {
+			return 0, 0, 0
+		}
+		return cfg.GPS.GetLatitude(), cfg.GPS.GetLongitude(), cfg.GPS.GetAltitude()
+	}
+	api.Handle("/api/sigint/", sig)
 
 	authMW := auth.NewAPIAuthMiddleware(cfg.SessionStore, cfg.AuthEnabled)
 
