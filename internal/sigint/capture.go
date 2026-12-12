@@ -32,6 +32,7 @@ type Capture struct {
 	name     string
 	drones   bool
 	wardrive bool
+	cameras  bool
 	channels []int
 	channel  int
 	monitor  bool
@@ -57,6 +58,7 @@ type Status struct {
 	Monitor        bool   `json:"monitor"`
 	Drones         bool   `json:"drones"`
 	Wardrive       bool   `json:"wardrive"`
+	Cameras        bool   `json:"cameras"`
 	Channel        int    `json:"channel"`
 	Channels       []int  `json:"channels"`
 	BLE            string `json:"ble"`
@@ -68,7 +70,7 @@ func (c *Capture) Status(ifaces []Iface) Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	st := Status{
-		Iface: c.name, Monitor: c.monitor, Drones: c.drones, Wardrive: c.wardrive,
+		Iface: c.name, Monitor: c.monitor, Drones: c.drones, Wardrive: c.wardrive, Cameras: c.cameras,
 		Channel: c.channel, Channels: append([]int(nil), c.channels...),
 		BLE: c.bleState, Detail: c.detail,
 	}
@@ -90,13 +92,13 @@ func (c *Capture) Monitoring() bool {
 	return c.monitor
 }
 
-// Start enables drones, wardrive, or both on one adapter and one hop list.
-func (c *Capture) Start(iface Iface, drones, ward, ble bool, channels []int) error {
+// Start enables drones, wardrive, and camera watch on one adapter and one hop list.
+func (c *Capture) Start(iface Iface, drones, ward, cameras, ble bool, channels []int) error {
 	if err := iface.AllowMonitor(); err != nil {
 		return err
 	}
-	if drones && !iface.USB {
-		return fmt.Errorf("remote ID Wi-Fi needs a USB adapter (MT7612U, MT7921AU, or RTL8812AU)")
+	if (drones || cameras) && !iface.USB {
+		return fmt.Errorf("this survey needs a USB adapter (MT7612U, MT7921AU, or RTL8812AU)")
 	}
 	if len(channels) == 0 {
 		channels = []int{6, 149}
@@ -110,7 +112,7 @@ func (c *Capture) Start(iface Iface, drones, ward, ble bool, channels []int) err
 	}
 	if !same {
 		if err := c.enter(iface); err != nil {
-			if ward && !drones {
+			if ward && !drones && !cameras {
 				return ErrFallback
 			}
 			return err
@@ -120,7 +122,7 @@ func (c *Capture) Start(iface Iface, drones, ward, ble bool, channels []int) err
 		if err != nil {
 			cancel()
 			_ = c.restore(iface.Name)
-			if ward && !drones {
+			if ward && !drones && !cameras {
 				return ErrFallback
 			}
 			return err
@@ -136,6 +138,9 @@ func (c *Capture) Start(iface Iface, drones, ward, ble bool, channels []int) err
 		}
 		if ward {
 			c.wardrive = true
+		}
+		if cameras {
+			c.cameras = true
 		}
 		if ble && c.bleScan != nil {
 			c.bleOn = true
@@ -170,12 +175,15 @@ func (c *Capture) Start(iface Iface, drones, ward, ble bool, channels []int) err
 	if ward {
 		c.wardrive = true
 	}
+	if cameras {
+		c.cameras = true
+	}
 	c.channels = append([]int(nil), channels...)
 	c.mu.Unlock()
 	return nil
 }
 
-func (c *Capture) Stop(drones, ward bool) {
+func (c *Capture) Stop(drones, ward, cameras bool) {
 	c.mu.Lock()
 	if drones {
 		c.drones = false
@@ -183,7 +191,10 @@ func (c *Capture) Stop(drones, ward bool) {
 	if ward {
 		c.wardrive = false
 	}
-	idle := !c.drones && !c.wardrive
+	if cameras {
+		c.cameras = false
+	}
+	idle := !c.drones && !c.wardrive && !c.cameras
 	cancel := c.cancel
 	name := c.name
 	c.mu.Unlock()
@@ -267,6 +278,13 @@ func (c *Capture) handle(pkt []byte) {
 			c.h.Store.ObserveDrone(drone)
 		}
 	}
+	if c.watchingCameras() {
+		if cam, ok := MatchWifiFrame(frame); ok {
+			cam.Lat, cam.Lon, cam.AltM = c.fix()
+			cam.LastSeen = now
+			c.h.Store.ObserveCamera(cam)
+		}
+	}
 	if !ward {
 		return
 	}
@@ -343,6 +361,13 @@ func (c *Capture) onBLE(adv BLEAdv) {
 			c.h.Store.ObserveDrone(drone)
 		}
 	}
+	if c.watchingCameras() {
+		if cam, ok := MatchBLE(adv); ok {
+			cam.Lat, cam.Lon, cam.AltM = c.fix()
+			cam.LastSeen = now
+			c.h.Store.ObserveCamera(cam)
+		}
+	}
 	if ward && adv.Addr != "" {
 		lat, lon, alt := c.fix()
 		c.h.Store.NoteObs(Observation{
@@ -350,6 +375,12 @@ func (c *Capture) onBLE(adv BLEAdv) {
 			Lat: lat, Lon: lon, AltM: alt,
 		})
 	}
+}
+
+func (c *Capture) watchingCameras() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.cameras
 }
 
 func (c *Capture) interests() (drones, ward bool) {

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useVisibleInterval } from '../hooks/useVisibleInterval.js';
-import { fetchCapture, fetchIfaces, startDrones, startWardrive, stopDrones, stopWardrive } from '../services/sigintApi.js';
+import { fetchCapture, fetchIfaces, startCameras, startDrones, startWardrive, stopCameras, stopDrones, stopWardrive } from '../services/sigintApi.js';
 
 export default function SigintRadio({ mode }) {
   const [ifaces, setIfaces] = useState([]);
@@ -27,13 +27,14 @@ export default function SigintRadio({ mode }) {
   useVisibleInterval(refresh, 2000, []);
 
   const usb = ifaces.filter((item) => item.usb && item.monitor_ok);
-  const running = mode === 'drones' ? status?.drones : status?.wardrive;
+  const running = mode === 'drones' ? status?.drones : mode === 'cameras' ? status?.cameras : status?.wardrive;
 
   async function onStart() {
     setBusy(true);
     try {
       const body = { iface, channels, ble: mode === 'drones' ? true : ble };
       if (mode === 'drones') await startDrones(body);
+      else if (mode === 'cameras') await startCameras(body);
       else await startWardrive(body);
       await refresh();
     } catch (err) {
@@ -47,6 +48,7 @@ export default function SigintRadio({ mode }) {
     setBusy(true);
     try {
       if (mode === 'drones') await stopDrones();
+      else if (mode === 'cameras') await stopCameras();
       else await stopWardrive();
       await refresh();
     } catch (err) {
@@ -89,8 +91,8 @@ export default function SigintRadio({ mode }) {
         </label>
       )}
       <div className="sigint-actions">
-        <button type="button" className="lat-btn" disabled={busy || !iface || running || (mode === 'drones' && usb.length === 0)} onClick={onStart}>
-          {mode === 'drones' ? 'Listen' : 'Start'}
+        <button type="button" className="lat-btn" disabled={busy || !iface || running || ((mode === 'drones' || mode === 'cameras') && usb.length === 0)} onClick={onStart}>
+          {mode === 'wardrive' ? 'Start' : 'Listen'}
         </button>
         <button type="button" className="lat-btn ghost" disabled={busy || !running} onClick={onStop}>Stop</button>
       </div>

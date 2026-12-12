@@ -102,7 +102,7 @@ func TestCaptureDecodesLiveBeacon(t *testing.T) {
 	if sess == nil || len(sess.Obs) != 1 || sess.Obs[0].Name != "field" || sess.Obs[0].Lat != 37.7 || sess.Obs[0].Channel != 149 {
 		t.Fatalf("session %+v", sess)
 	}
-	h.Cap.Stop(true, true)
+	h.Cap.Stop(true, true, false)
 	_, _ = h.Store.StopWardrive()
 	joined := strings.Join(cmds, "\n")
 	if !strings.Contains(joined, "iw dev wlan1 set type monitor") {

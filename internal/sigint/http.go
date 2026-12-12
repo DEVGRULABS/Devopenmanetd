@@ -3,6 +3,7 @@ package sigint
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 )
@@ -33,9 +34,22 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"drones": h.Store.Drones()})
 	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/drones/start":
 		h.startDrones(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/sigint/cameras":
+		writeJSON(w, http.StatusOK, map[string]any{"cameras": h.Store.Cameras(), "sites": h.Store.Sites()})
+	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/cameras/start":
+		h.startCameras(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/cameras/stop":
+		if h.Cap != nil {
+			h.Cap.Stop(false, false, true)
+		}
+		writeJSON(w, http.StatusOK, h.captureStatus())
+	case r.Method == http.MethodGet && r.URL.Path == "/api/sigint/cameras/export":
+		h.exportCameras(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/cameras/sites":
+		h.importSites(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/drones/stop":
 		if h.Cap != nil {
-			h.Cap.Stop(true, false)
+			h.Cap.Stop(true, false, false)
 		}
 		writeJSON(w, http.StatusOK, h.captureStatus())
 	case r.Method == http.MethodPost && r.URL.Path == "/api/sigint/drones/observe":
@@ -77,7 +91,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if h.Cap != nil {
-			err := h.Cap.Start(iface, false, true, body.BLE, ParseChannelList(body.Channels))
+			err := h.Cap.Start(iface, false, true, false, body.BLE, ParseChannelList(body.Channels))
 			if errors.Is(err, ErrFallback) {
 				h.ingest(iface.Name, body.BLE)
 				if h.Survey != nil {
@@ -102,7 +116,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if h.Cap != nil {
-			h.Cap.Stop(false, true)
+			h.Cap.Stop(false, true, false)
 		}
 		writeJSON(w, http.StatusOK, sess)
 	case r.Method == http.MethodGet && r.URL.Path == "/api/sigint/wardrive/export":
@@ -172,11 +186,62 @@ func (h *Handler) startDrones(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown interface"})
 		return
 	}
-	if err := h.Cap.Start(iface, true, false, true, ParseChannelList(body.Channels)); err != nil {
+	if err := h.Cap.Start(iface, true, false, false, true, ParseChannelList(body.Channels)); err != nil {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, h.captureStatus())
+}
+
+func (h *Handler) startCameras(w http.ResponseWriter, r *http.Request) {
+	if h.Cap == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "capture is not available"})
+		return
+	}
+	var body struct {
+		Iface    string `json:"iface"`
+		Channels string `json:"channels"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		return
+	}
+	iface, ok := h.find(body.Iface)
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown interface"})
+		return
+	}
+	if err := h.Cap.Start(iface, false, false, true, true, ParseChannelList(body.Channels)); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, h.captureStatus())
+}
+
+func (h *Handler) exportCameras(w http.ResponseWriter, r *http.Request) {
+	hits := h.Store.Cameras()
+	if r.URL.Query().Get("format") == "kml" {
+		w.Header().Set("Content-Type", "application/vnd.google-earth.kml+xml")
+		_, _ = w.Write([]byte(CameraKML(hits, h.Store.Sites())))
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv")
+	_, _ = w.Write([]byte(CameraCSV(hits)))
+}
+
+func (h *Handler) importSites(w http.ResponseWriter, r *http.Request) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 2<<20))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "site file is too large"})
+		return
+	}
+	sites, err := ParseSites(raw)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid geojson"})
+		return
+	}
+	h.Store.ReplaceSites(sites)
+	writeJSON(w, http.StatusOK, map[string]any{"sites": sites})
 }
 
 func (h *Handler) captureStatus() Status {

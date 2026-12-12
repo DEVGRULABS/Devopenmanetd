@@ -32,6 +32,26 @@ export function stopDrones() {
   return request('/api/sigint/drones/stop', { method: 'POST' });
 }
 
+export function fetchCameras() {
+  return request('/api/sigint/cameras');
+}
+
+export function startCameras(body) {
+  return request('/api/sigint/cameras/start', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function stopCameras() {
+  return request('/api/sigint/cameras/stop', { method: 'POST' });
+}
+
+export function exportCameras(format) {
+  return request(`/api/sigint/cameras/export?format=${format}`, { raw: true });
+}
+
+export function importCameraSites(body) {
+  return request('/api/sigint/cameras/sites', { method: 'POST', body });
+}
+
 export function fetchWardrive() {
   return request('/api/sigint/wardrive');
 }

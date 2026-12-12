@@ -21,6 +21,7 @@ import SdrPage from './pages/Sdr.jsx';
 import SigintPage from './pages/Sigint.jsx';
 import SigintDrones from './pages/SigintDrones.jsx';
 import SigintWardrive from './pages/SigintWardrive.jsx';
+import SigintCameras from './pages/SigintCameras.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import SetupGate from './components/SetupGate.jsx';
@@ -52,6 +53,7 @@ export default function AppRouter() {
               <Route path="sdr" element={<SdrPage embedded />} />
               <Route path="drones" element={<SigintDrones />} />
               <Route path="wardrive" element={<SigintWardrive />} />
+              <Route path="cameras" element={<SigintCameras />} />
             </Route>
             <Route path="/blos" element={<BLOSPage />} />
             <Route path="/settings" element={<SettingsLayout />}>

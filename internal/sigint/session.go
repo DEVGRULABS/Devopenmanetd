@@ -40,6 +40,8 @@ type Store struct {
 	now     func() time.Time
 	current *Session
 	drones  map[string]Drone
+	cameras map[string]CameraHit
+	sites   []CameraSite
 	cot     func(Drone)
 }
 

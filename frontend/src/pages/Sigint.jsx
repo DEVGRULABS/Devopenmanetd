@@ -5,6 +5,7 @@ const TABS = [
   { to: '/sigint/sdr', label: 'SDR' },
   { to: '/sigint/drones', label: 'Drones' },
   { to: '/sigint/wardrive', label: 'Wardrive' },
+  { to: '/sigint/cameras', label: 'Cameras' },
 ];
 
 export default function SigintPage() {
@@ -16,7 +17,7 @@ export default function SigintPage() {
       <div className="lat-view-header">
         <div>
           <h2>SIGINT</h2>
-          <div className="crumb">SDR · Remote ID · Wardrive</div>
+          <div className="crumb">SDR · Remote ID · Wardrive · Cameras</div>
         </div>
       </div>
       <nav className="sigint-tabs" aria-label="SIGINT views">

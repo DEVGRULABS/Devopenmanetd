@@ -16,6 +16,11 @@ vi.mock('../../services/sigintApi.js', () => ({
   stopWardrive: vi.fn(),
   startDrones: vi.fn(),
   stopDrones: vi.fn(),
+  fetchCameras: vi.fn(async () => ({ cameras: [], sites: [] })),
+  startCameras: vi.fn(),
+  stopCameras: vi.fn(),
+  exportCameras: vi.fn(),
+  importCameraSites: vi.fn(),
   exportWardrive: vi.fn(),
 }));
 
